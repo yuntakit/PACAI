@@ -1,3 +1,5 @@
 __pycache__/
 .DS_Store
 .encargo-alfalfa.md
+/.build/
+/.swiftpm/

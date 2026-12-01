@@ -73,7 +73,7 @@ SSE transport. See the [AlfalfaCode integration guide](https://github.com/0sw2ld
 | [Conformance suite](conformance/) | Check sample transcripts and verify your own sessions |
 | [Python SDK](sdk/python/README.md) | Build messages, read and write JSONL, and validate session rules |
 | [PACAI 0.4 draft](spec/PACAI-0.4.md) | Optional notifications profile negotiated separately from 0.3 |
-| [Swift package](sdk/swift/Package.swift) | Encode and decode typed messages on macOS 14 and iOS 17 or later |
+| [Swift package](Package.swift) | Encode and decode typed messages on macOS 14 and iOS 17 or later |
 
 From the PACAI repository root, use Python 3.11 or later to install the SDK and
 run its tests:
@@ -82,12 +82,12 @@ run its tests:
 python3 -m pip install -e 'sdk/python[test]'
 python3 conformance/verificar.py
 python3 -m pytest sdk/python/tests
-swift test --package-path sdk/swift
+swift test
 ```
 
-Use the Swift package as a local dependency with
-`.package(path: "../PACAI/sdk/swift")` and add
-`.product(name: "PACAI", package: "swift")` to your target. The Swift SDK handles
+Use the Swift package as a Git dependency with
+`.package(url: "https://github.com/yuntakit/PACAI.git", branch: "main")` and add
+`.product(name: "PACAI", package: "pacai")` to your target. The Swift SDK handles
 message encoding and decoding. Use the Python verifier for schema and
 session validation.
 

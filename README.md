@@ -174,7 +174,7 @@ python3 conformance/generar_ejemplos.py    # regenera los ejemplos (y la sesión
 python3 conformance/verificar.py           # todo debe salir OK
 python3 conformance/verificar.py mi-sesion.jsonl
 (cd sdk/python && python3 -m pytest)       # pruebas del SDK de Python
-(cd sdk/swift && swift test)               # pruebas del paquete Swift
+swift test                                # pruebas del paquete Swift
 ```
 
 El verificador usa las reglas de sesión del SDK de Python (`pacai.Session`), así que los dos no pueden divergir.
@@ -247,12 +247,15 @@ s.authorized_by_session('run_command', {'argv': ['npm', 'test']})   # id de la a
 
 ## Paquete Swift
 
-En `Package.swift`, mientras no se publique, como dependencia local:
+En `Package.swift`, usa el manifiesto de la raíz. En desarrollo puedes fijar la rama que quieras probar:
 
 ```swift
-.package(path: "../PACAI/sdk/swift")
-// y en el target: .product(name: "PACAI", package: "swift")
+.package(url: "https://github.com/yuntakit/PACAI.git", branch: "main")
+// y en el target: .product(name: "PACAI", package: "pacai")
 ```
+
+Para trabajar con un clon local, usa `.package(path: "../PACAI")`. Los consumidores locales existentes
+también pueden usar el manifiesto en `sdk/swift/`.
 
 Leer y escribir JSONL, por ejemplo con el proceso `alfalfa --pacai`:
 
