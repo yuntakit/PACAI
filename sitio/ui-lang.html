@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PACAI UI Lang · guía de AlfalfaCode</title>
+    <meta name="description" content="Sintaxis de PACAI UI Lang, una pantalla de ejemplo y mediciones frente a PACAI JSON con ejemplos.">
+    <meta property="og:title" content="PACAI UI Lang · guía de AlfalfaCode">
+    <meta property="og:description" content="Una línea por nodo. AlfalfaCode traduce la pantalla a pacai.ui/1 para el cliente.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141821'/%3E%3Cpath d='M9 11h9M14 21h9' stroke='%2334d399' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M16 8l3 3-3 3M17 18l-3 3 3 3' stroke='%23fbbf24' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <style>
+        :root {
+            --papel: #f7f6f2;
+            --superficie: #ffffff;
+            --tinta: #141821;
+            --suave: #5b6170;
+            --borde: #e3e1da;
+            --noche: #141821;
+            --noche-2: #1d2230;
+            --agente: #10b981;     /* lo que envía el agente */
+            --cliente: #f59e0b;    /* lo que envía el cliente */
+            --modelo: #8b5cf6;     /* lo que escribe el modelo, dentro del agente */
+            --enlace: #0f766e;
+            --titular: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+            --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+            font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+            color-scheme: light;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--papel); color: var(--tinta); }
+        a { color: var(--enlace); }
+        code { font-family: var(--mono); font-size: .88em; background: #ecebe5; padding: 1px 5px; border-radius: 5px; }
+        .ancho { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+        header.barra { position: sticky; top: 0; z-index: 5; background: rgb(20 24 33 / 92%); backdrop-filter: blur(8px); }
+        header.barra .ancho { display: flex; align-items: center; justify-content: space-between; height: 58px; }
+        .logo { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-family: var(--titular);
+                font-weight: 800; font-size: 22px; letter-spacing: .04em; }
+        .logo svg { width: 28px; height: 28px; }
+        nav.menu { display: flex; gap: 22px; }
+        nav.menu a { color: #c9cfdb; text-decoration: none; font-size: 15px; }
+        nav.menu a:hover, nav.menu a:focus-visible { color: #fff; }
+
+        .portada { background: var(--noche); color: #fff; padding: 64px 0 72px; }
+        h1 { font-family: var(--titular); font-weight: 800; font-size: clamp(36px, 5.5vw, 56px); line-height: 1.04; margin: 18px 0 18px;
+             letter-spacing: -.01em; max-width: 16em; }
+        h1 em { font-style: normal; color: var(--agente); }
+        .portada p.entrada { font-size: 19px; color: #c9cfdb; margin: 0; max-width: 38em; }
+        .portada p.entrada strong { color: #fff; }
+        .portada code { background: var(--noche-2); color: #6ee7b7; border: 1px solid #2c3345; }
+
+        section.bloque { padding: 68px 0; scroll-margin-top: 58px; }
+        section.bloque + section.bloque { border-top: 1px solid var(--borde); }
+        h2 { font-family: var(--titular); font-weight: 800; font-size: clamp(28px, 4vw, 40px); line-height: 1.08; margin: 8px 0 14px; }
+        h3 { margin: 0 0 6px; font-size: 18px; }
+        .bajada { color: var(--suave); font-size: 18.5px; max-width: 44em; margin: 0 0 32px; }
+        .sintaxis { display: grid; grid-template-columns: max-content 1fr; gap: 0 24px; margin: 16px 0 0; }
+        .sintaxis dt, .sintaxis dd { padding: 10px 0; border-bottom: 1px solid var(--borde); }
+        .sintaxis dd { margin: 0; color: var(--suave); }
+        pre code { background: none; padding: 0; font: inherit; }
+        pre.gramatica { white-space: pre-wrap; }
+
+        .lado { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+        .lado > * { min-width: 0; }
+        .rotulo { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; color: var(--suave); margin: 0 0 8px; }
+        .rotulo b { color: var(--tinta); }
+        .rotulo .tok { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+        pre { margin: 0; background: var(--noche); color: #d5dae4; border-radius: 16px; padding: 18px 20px; overflow-x: auto;
+              font-family: var(--mono); font-size: 13px; line-height: 1.6; }
+        pre .c { color: var(--cliente); } pre .a { color: var(--agente); } pre .g { color: #7d8597; } pre .m { color: #c4b5fd; }
+        .nota { font-size: 14.5px; color: var(--suave); margin: 12px 0 0; }
+
+        .tarjeta-ui { background: var(--superficie); border: 1px solid var(--borde); border-radius: 14px; padding: 18px 20px; max-width: 320px; }
+        .tarjeta-ui .t { font-family: var(--titular); font-weight: 800; font-size: 22px; line-height: 1.1; }
+        .tarjeta-ui .m { font-size: 13px; color: var(--suave); }
+        .tarjeta-ui .x { margin-top: 8px; font-size: 15.5px; }
+        .tarjeta-ui .b { margin-top: 14px; display: inline-block; background: var(--agente); color: #052e1f; border-radius: 10px;
+                         padding: 8px 16px; font-weight: 700; font-size: 15px; }
+
+        figure { margin: 0; }
+        .diagrama { background: var(--superficie); border: 1px solid var(--borde); border-radius: 16px; padding: 16px; overflow-x: auto; }
+        .diagrama svg { display: block; width: 100%; min-width: 700px; height: auto; }
+        figcaption { font-size: 14.5px; color: var(--suave); margin-top: 12px; max-width: 48em; }
+
+        .tabla { overflow-x: auto; background: var(--superficie); border: 1px solid var(--borde); border-radius: 16px; }
+        table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
+        th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+        tr:last-child td { border-bottom: 0; }
+        th { font-size: 12.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+        td.n { text-align: right; white-space: nowrap; }
+        tbody th { color: var(--tinta); font-size: inherit; text-transform: none; letter-spacing: normal; }
+        tbody tr:last-child > * { border-bottom: 0; }
+
+        footer.pie { background: var(--noche); color: #8b93a7; padding: 36px 0; font-size: 14.5px; }
+        footer.pie .ancho { display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content: space-between; }
+        footer.pie a { color: #c9cfdb; }
+
+        :focus-visible { outline: 3px solid var(--agente); outline-offset: 2px; border-radius: 6px; }
+
+        @media (max-width: 860px) {
+            .lado { grid-template-columns: 1fr; }
+            .portada { padding: 44px 0 52px; }
+            section.bloque { padding: 52px 0; }
+        }
+        @media (max-width: 560px) {
+            header.barra { position: static; }
+            header.barra .ancho { flex-direction: column; align-items: flex-start; height: auto; gap: 10px; padding-block: 12px; }
+            nav.menu { flex-wrap: wrap; gap: 8px 16px; }
+            .sintaxis { display: block; }
+            .sintaxis dt { padding-bottom: 0; border: 0; }
+        }
+    </style>
+</head>
+<body>
+<header class="barra">
+    <div class="ancho">
+        <a class="logo" href="./">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1d2230"/>
+                <path d="M9 11h9M14 21h9" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+                <path d="M16 8l3 3-3 3M17 18l-3 3 3 3" stroke="#fbbf24" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            PACAI
+        </a>
+        <nav class="menu" aria-label="Secciones">
+            <a href="#sintaxis">Sintaxis</a>
+            <a href="#ejemplo">Ejemplo</a>
+            <a href="#recorrido">Integración</a>
+            <a href="#medidas">Mediciones</a>
+        </nav>
+    </div>
+</header>
+
+<main>
+<section class="portada">
+    <div class="ancho">
+        <h1>PACAI UI Lang</h1>
+        <p class="entrada">El formato que usa el modelo en AlfalfaCode para escribir tarjetas, tablas y formularios
+            con una línea por nodo. El motor valida la pantalla y la envía al cliente como <code>pacai.ui/1</code>.</p>
+    </div>
+</section>
+
+<section class="bloque" id="sintaxis">
+    <div class="ancho">
+        <h2>Sintaxis de una pantalla</h2>
+        <p class="bajada">Abre un bloque <code>pacai-ui-lang view=nombre</code> y escribe un nodo por línea, con
+            <code>root</code> primero. El catálogo del cliente define los componentes, las propiedades y los eventos
+            disponibles.</p>
+        <pre class="gramatica"><code>id Componente "texto principal" clave=valor @evento={acción} &gt; hijo,otro_hijo</code></pre>
+        <dl class="sintaxis">
+            <dt><code>id Componente</code></dt>
+            <dd>Identifica el nodo y elige un componente del catálogo, como <code>Card</code> o <code>Button</code>.</dd>
+            <dt><code>"texto principal"</code></dt>
+            <dd>Es una cadena opcional que ocupa la propiedad posicional definida por el catálogo. En
+                <code>Card</code> es el título y en <code>Button</code> es la etiqueta.</dd>
+            <dt><code>clave=valor</code> y <code>@evento</code></dt>
+            <dd>Las propiedades configuran el nodo. Un evento describe una acción, como
+                <code>@press={"send":"ver_historial"}</code>.</dd>
+            <dt><code>&gt; hijo,otro_hijo</code></dt>
+            <dd>Enumera los hijos en orden. Cada hijo tiene su propia línea.</dd>
+        </dl>
+        <p class="nota">La <a href="https://github.com/0sw2ld0/AlfalfaCode/blob/main/docs/pacai/ui-lang.md">referencia de
+            AlfalfaCode</a> documenta las actualizaciones, las validaciones y los ejemplos completos.</p>
+    </div>
+</section>
+
+<section class="bloque" id="ejemplo">
+    <div class="ancho">
+        <h2>Una tarjeta con un botón</h2>
+        <p class="bajada">Alguien escribe «Enséñame la palta». El modelo responde con una tarjeta que lleva un título, una
+            línea de texto y un botón. Los dos bloques de entrada expresan los mismos tres nodos.</p>
+
+        <h3>1. Lo que escribe el modelo</h3>
+        <div class="lado">
+            <div>
+                <p class="rotulo"><b>PACAI UI Lang</b><span class="tok">49 tokens</span></p>
+<pre><span class="g">```pacai-ui-lang view=palta</span>
+<span class="m">root Card "Palta Hass" meta="hoy · fruta" &gt; nota,ver
+nota Text "Sube un 3 % esta semana."
+ver Button "Ver historial" variant=primary @press={"send":"ver_historial"}</span>
+<span class="g">```</span></pre>
+            </div>
+            <div>
+                <p class="rotulo"><b>PACAI JSON</b><span class="tok">86 tokens</span></p>
+<pre><span class="g">```pacai-ui view=palta</span>
+<span class="m">{"id":"root","component":"Card","props":{"title":"Palta Hass","meta":"hoy · fruta"},"children":["nota","ver"]}
+{"id":"nota","component":"Text","props":{"text":"Sube un 3 % esta semana."}}
+{"id":"ver","component":"Button","props":{"label":"Ver historial","variant":"primary"},"events":{"press":{"send":"ver_historial"}}}</span>
+<span class="g">```</span></pre>
+            </div>
+        </div>
+        <p class="nota">Recuento con <code>o200k_base</code> de las tres líneas de nodos de cada bloque.</p>
+
+        <h3 style="margin-top: 40px;">2. Lo que manda el agente por PACAI, igual en los dos casos</h3>
+        <p class="nota" style="margin: 0 0 14px;">Al cerrar el mensaje, el agente manda la foto completa de la pantalla
+            (<code>op: "replace"</code>). Con UI Lang y con JSON sale idéntica.</p>
+        <div class="lado">
+<pre><span class="a">{"type":"message_end","payload":{"blocks":[
+ {"type":"structured","schema":"pacai.ui/1","data":{
+  "view":"palta","op":"replace","rev":2,
+  "nodes":[
+   {"id":"root","component":"Card",
+    "props":{"title":"Palta Hass","meta":"hoy · fruta"},
+    "children":["nota","ver"]},
+   {"id":"nota","component":"Text",
+    "props":{"text":"Sube un 3 % esta semana."}},
+   {"id":"ver","component":"Button",
+    "props":{"label":"Ver historial","variant":"primary"},
+    "events":{"press":{"send":"ver_historial"}}}],
+  "alt":"Pantalla: Palta Hass · Sube un 3 % esta semana. · Ver historial"
+ }}]}}</span></pre>
+            <div>
+                <p class="rotulo"><b>Y la app la dibuja a su manera</b><span>(ilustración)</span></p>
+                <div class="tarjeta-ui" role="img" aria-label="Tarjeta de ejemplo: Palta Hass, hoy · fruta, Sube un 3 % esta semana, botón Ver historial">
+                    <div class="t">Palta Hass</div>
+                    <div class="m">hoy · fruta</div>
+                    <div class="x">Sube un 3 % esta semana.</div>
+                    <span class="b">Ver historial</span>
+                </div>
+                <p class="nota">Colores, letra y márgenes los pone cada app: la de Mac con SwiftUI, VS Code con su tema. La
+                    pantalla sólo dice <em>qué</em> hay.</p>
+                <p class="nota">La revisión (<code>rev</code>) la pone siempre el agente; el modelo nunca la escribe.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="bloque" id="recorrido">
+    <div class="ancho">
+        <h2>Integrar la pantalla en un cliente</h2>
+        <p class="bajada">El cliente declara su catálogo al negociar el perfil <code>ui</code>, aplica las
+            revisiones de <code>pacai.ui/1</code> y devuelve las pulsaciones como <code>pacai.ui.action/1</code>.</p>
+        <figure>
+            <div class="diagrama">
+                <svg viewBox="0 0 900 330" role="img" aria-label="El modelo escribe la pantalla en UI Lang o en JSON; el motor del agente la traduce, valida, repara y numera; por PACAI sale siempre pacai.ui/1 hacia la app, que la dibuja; la pulsación vuelve por PACAI al agente y de ahí al modelo.">
+                    <defs>
+                        <marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                            <path d="M0,0 L10,5 L0,10 z" fill="#141821"/>
+                        </marker>
+                        <marker id="punta-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                            <path d="M0,0 L10,5 L0,10 z" fill="#10b981"/>
+                        </marker>
+                    </defs>
+                    <!-- caja del agente -->
+                    <rect x="10" y="20" width="540" height="210" rx="16" fill="#f7f6f2" stroke="#e3e1da" stroke-width="1.5"/>
+                    <text x="26" y="44" font-family="system-ui, sans-serif" font-size="12" font-weight="800" letter-spacing="1" fill="#5b6170">AGENTE (ALFALFACODE)</text>
+                    <rect x="30" y="72" width="150" height="110" rx="12" fill="#ede9fe"/>
+                    <rect x="280" y="56" width="250" height="150" rx="12" fill="#e7f7f0"/>
+                    <rect x="700" y="72" width="180" height="110" rx="12" fill="#fef3c7"/>
+                    <g font-family="system-ui, sans-serif" font-size="13" fill="#141821" text-anchor="middle">
+                        <text x="105" y="117" font-size="16" font-weight="800">Modelo</text>
+                        <text x="105" y="138">el que escribe</text>
+                        <text x="105" y="155">las pantallas</text>
+                        <text x="405" y="82" font-size="16" font-weight="800">Motor</text>
+                        <text x="405" y="106">1. traduce a nodos</text>
+                        <text x="405" y="127">2. valida con el catálogo</text>
+                        <text x="405" y="148">3. repara lo seguro</text>
+                        <text x="405" y="169">4. pone la revisión (rev)</text>
+                        <text x="790" y="117" font-size="16" font-weight="800">App</text>
+                        <text x="790" y="138">Mac, VS Code, web</text>
+                        <text x="790" y="155">dibuja la pantalla</text>
+                    </g>
+                    <!-- ida -->
+                    <line x1="182" y1="112" x2="276" y2="112" stroke="#141821" stroke-width="1.6" marker-end="url(#punta)"/>
+                    <text x="229" y="101" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#5b21b6" text-anchor="middle">UI Lang</text>
+                    <text x="229" y="130" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#5b21b6" text-anchor="middle">o JSON</text>
+                    <line x1="532" y1="112" x2="696" y2="112" stroke="#10b981" stroke-width="3" marker-end="url(#punta-v)"/>
+                    <text x="614" y="101" font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="700" fill="#047857" text-anchor="middle">PACAI · pacai.ui/1</text>
+                    <text x="614" y="130" font-family="system-ui, sans-serif" font-size="12" fill="#5b6170" text-anchor="middle">siempre el mismo formato</text>
+                    <!-- vuelta -->
+                    <polyline points="790,184 790,282 430,282 430,210" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="3 4" marker-end="url(#punta)"/>
+                    <text x="610" y="273" font-family="system-ui, sans-serif" font-size="12" fill="#5b6170" text-anchor="middle">la persona pulsa «Ver historial»</text>
+                    <text x="610" y="300" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#92400e" text-anchor="middle">PACAI · input · pacai.ui.action/1</text>
+                    <polyline points="330,210 330,262 105,262 105,186" fill="none" stroke="#141821" stroke-width="1.6" stroke-dasharray="3 4" marker-end="url(#punta)"/>
+                    <text x="218" y="254" font-family="system-ui, sans-serif" font-size="12" fill="#5b6170" text-anchor="middle">un mensaje más del usuario</text>
+                </svg>
+            </div>
+            <figcaption>El motor consume PACAI UI Lang o PACAI JSON. El cliente recibe el árbol validado y
+                devuelve la acción con el id del nodo y la revisión de la vista.</figcaption>
+        </figure>
+
+        <div class="lado" style="margin-top: 28px;">
+            <div>
+                <p class="rotulo"><b>Lo que manda la app al pulsar</b></p>
+<pre><span class="c">{"type":"input","payload":{"blocks":[
+ {"type":"text","text":"Ver historial"},
+ {"type":"structured","schema":"pacai.ui.action/1",
+  "data":{"view":"palta","rev":2,"node":"ver",
+   "event":"press","name":"ver_historial",
+   "values":{}}}]}}</span></pre>
+            </div>
+            <div>
+                <p class="rotulo"><b>Lo que lee después el modelo de AlfalfaCode</b></p>
+<pre><span class="g">Ver historial
+
+[Acción en la pantalla] {"view": "palta", "node": "ver",
+ "event": "press", "name": "ver_historial", "values": {}}
+Pantalla palta ahora:</span>
+<span class="m">root Card "Palta Hass" meta="hoy · fruta" &gt; nota,ver
+nota Text "Sube un 3 % esta semana."
+ver Button "Ver historial" variant=primary @press={…}</span></pre>
+            </div>
+        </div>
+        <p class="nota">El bloque de texto del <code>input</code> es lo que la persona «dijo»: una app o un registro que no
+            dibuje pantallas lo entiende igual.</p>
+    </div>
+</section>
+
+<section class="bloque" id="medidas">
+    <div class="ancho">
+        <h2>Mediciones frente a PACAI JSON</h2>
+        <p class="bajada">52 tareas de CuyMercado (32 altas y 20 cambios) con GPT-6 Luna y Claude Haiku 5.5.
+            Cada modelo repitió las tareas cuatro veces por formato, con el mismo catálogo y ejemplos
+            equivalentes. Los conteos salen de revalidar las respuestas guardadas.</p>
+        <div class="tabla">
+            <table aria-label="Resultados de las 52 tareas por formato">
+                <thead><tr><th scope="col">Métrica</th><th scope="col">PACAI UI Lang</th><th scope="col">PACAI JSON con ejemplos</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Pantallas válidas al primer intento</th><td class="n">412/416 (99,0 %)</td><td class="n">407/416 (97,8 %)</td></tr>
+                    <tr><th scope="row">Pantallas exactas al primer intento</th><td class="n">410/416 (98,6 %)</td><td class="n">400/416 (96,2 %)</td></tr>
+                    <tr><th scope="row">Pantallas válidas tras una corrección</th><td class="n">416/416</td><td class="n">416/416</td></tr>
+                    <tr><th scope="row">Coste por 1000 pantallas exactas al primer intento</th><td class="n">0,24 US$</td><td class="n">0,38 US$</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="nota">Una pantalla válida cumple el catálogo y las reglas del árbol. Una pantalla exacta cumple
+            además la comprobación de su tarea. El coste incluye tokens de entrada y salida de los primeros
+            intentos y excluye la caché de prompt.</p>
+        <p class="nota">La <a href="https://github.com/0sw2ld0/AlfalfaCode/blob/main/docs/pacai/ui-lang.md#6-mediciones-frente-a-pacai-json">referencia de
+            medición</a> incluye el desglose por modelo y cómo reproducir el informe.</p>
+    </div>
+</section>
+</main>
+
+<footer class="pie">
+    <div class="ancho">
+        <span><a href="./">PACAI</a> · perfil <code style="background:none;color:inherit;padding:0">ui</code>:
+            <a href="https://github.com/yuntakit/PACAI/blob/main/spec/perfiles/ui.md">especificación (borrador)</a></span>
+        <span><a href="https://github.com/yuntakit/PACAI">github.com/yuntakit/PACAI</a></span>
+    </div>
+</footer>
+</body>
+</html>
