@@ -1,4 +1,4 @@
-"""Reglas de sesión de PACAI 0.3: lo que el esquema no puede ver.
+"""Reglas de sesión de PACAI: lo que el esquema no puede ver.
 
 ``Session`` sigue una sesión mensaje a mensaje, tal como la ve un extremo, y
 anota cada infracción. Es la misma lógica que usa ``conformance/verificar.py``.
@@ -17,16 +17,21 @@ from typing import Any, Mapping
 
 from .jcs import digest
 from .schema import validate
-from .types import PROFILE_OF, RUN_SCOPED
+from .types import NOTIFICATIONS_VERSION, PROFILE_OF, RUN_SCOPED, SUPPORTED_VERSIONS
 
 __all__ = ['Session', 'RunInfo', 'ApprovalInfo']
 
 # Respuestas cuyo reply_to debe apuntar a un tipo concreto del otro lado.
-_ANSWERS = {'session_started': 'hello', 'approval_result': 'approval_request', 'snapshot': 'hello'}
+_ANSWERS = {'session_started': 'hello', 'approval_result': 'approval_request', 'snapshot': 'hello',
+            'notification_ack': 'notification'}
 # Tipos que se pueden enviar antes de que la sesión empiece.
 _BEFORE_START = {'hello', 'session_started', 'error', 'close', 'heartbeat'}
 # Trabajo nuevo que una ejecución en cierre ya no admite (§4.2).
-_NEW_WORK = {'message_start', 'message_delta', 'tool_start', 'approval_request', 'expression'}
+_NEW_WORK = {'message_start', 'message_delta', 'tool_start', 'approval_request', 'expression', 'notification'}
+
+
+_VALID_BEFORE_HANDLING = {'hello', 'session_started', 'notification', 'notification_ack', 'notification_withdrawn'}
+_ACK_PREVIOUS = {'delivered': {None}, 'presented': {'delivered'}, 'dismissed': {'delivered', 'presented'}}
 
 
 def _instant(texto: Any) -> Any:
@@ -84,12 +89,14 @@ class Session:
         self.approvals: dict[str, ApprovalInfo] = {}
         self.approvals_by_tool: dict[str, list[str]] = {}
         self.inputs: set[str] = set()
+        self._notifications: dict[str, str | None] = {}
+        self._notification_deliveries: dict[str, Mapping[str, Any]] = {}
         self.client_tools: set[str] = set()
         self.cancelled_client_tools: set[str] = set()   # el agente las canceló (§4.4)
         self.client_ended_tools: set[str] = set()       # el cliente envió su tool_end
         self._hellos: dict[str, tuple[str, Mapping[str, Any]]] = {}
         self._version: str | None = None
-        self._pipelined: list[tuple[str, str]] = []     # (dónde, tipo) del cliente antes de session_started
+        self._pipelined: list[tuple[str, str, str]] = []  # (dónde, tipo, versión) antes de session_started
         self._resume_hello: str | None = None
         self._needs_snapshot = False
         self._count = 0
@@ -134,6 +141,10 @@ class Session:
         t, emisor, ref = m.get('type'), m.get('sender'), m.get('reply_to')
         p = m.get('payload') if isinstance(m.get('payload'), dict) else {}
 
+        if self.started and m.get('pacai') != self._version:
+            fallo('el sobre cambia la versión negociada')
+            self.problems += nuevos
+            return nuevos
         if emisor in self.closed:
             fallo('mensaje tras close de ese mismo emisor')
         if self._needs_snapshot and emisor == 'agent' and t != 'session_started':
@@ -148,7 +159,7 @@ class Session:
         if not self.started and t not in _BEFORE_START:
             if emisor == 'client' and 'client' in self._hellos:
                 encadenado = True  # pipelining tras el hello del cliente (§4.1)
-                self._pipelined.append((donde, str(t)))
+                self._pipelined.append((donde, str(t), m.get('pacai')))
             elif emisor == 'client':
                 fallo(f'{t} antes del hello del cliente')
             else:
@@ -167,11 +178,13 @@ class Session:
 
         empezada = self.started
         manejador = getattr(self, '_on_' + str(t), None)
-        if manejador is not None and '.' not in str(t):
+        if manejador is not None and '.' not in str(t) and (t not in _VALID_BEFORE_HANDLING or not nuevos):
             manejador(m, p, emisor, ref, fallo)
         if self.started and not empezada:
             # Lo encadenado se juzga con lo que se negoció (§4.1).
-            for lugar, tipo in self._pipelined:
+            for lugar, tipo, version in self._pipelined:
+                if version != self._version:
+                    nuevos.append(f'{lugar}: el mensaje encadenado no usa la versión negociada')
                 nuevos += [f'{lugar}: {texto}' for texto in self._negotiation(tipo)]
             self._pipelined = []
         self.problems += nuevos
@@ -271,8 +284,13 @@ class Session:
             if p.get('version') != comunes[0]:
                 fallo('session_started no elige la primera versión común')
                 return
-            if perfiles != set(cliente.get('profiles', [])) & set(agente.get('profiles', [])) \
-                    or ext != set(cliente.get('extensions', [])) & set(agente.get('extensions', [])):
+            if comunes[0] not in SUPPORTED_VERSIONS or m.get('pacai') != comunes[0]:
+                fallo('session_started no usa la versión negociada en el sobre')
+                return
+            perfiles_comunes = set(cliente.get('profiles', [])) & set(agente.get('profiles', []))
+            if comunes[0] != NOTIFICATIONS_VERSION:
+                perfiles_comunes.discard('notifications')
+            if perfiles != perfiles_comunes or ext != set(cliente.get('extensions', [])) & set(agente.get('extensions', [])):
                 fallo('session_started debe anunciar la intersección de perfiles y extensiones')
                 return
             self._version = comunes[0]
@@ -289,7 +307,60 @@ class Session:
 
     # -- ejecuciones y subejecuciones (§4.2, §4.9) ------------------------
     def _on_input(self, m, p, emisor, ref, fallo):
+        if 'in_reply_to_notification' in p:
+            if 'notifications' not in self.profiles:
+                fallo('perfil notifications no negociado')
+                return
+            if p.get('mode', 'new_run') != 'new_run':
+                fallo('una respuesta a un aviso requiere new_run')
+                return
+            if p['in_reply_to_notification'] not in self._notifications:
+                fallo('unknown_notification: respuesta a un aviso desconocido')
+                return
         self.inputs.add(m['id'])
+
+    # -- avisos (PACAI 0.4) ------------------------------------------------
+    def _on_notification(self, m, p, emisor, ref, fallo):
+        expires = p.get('expires')
+        if expires is not None:
+            sent, deadline = _instant(m['time']), _instant(expires)
+            if not isinstance(sent, datetime) or not isinstance(deadline, datetime) \
+                    or sent.tzinfo is None or deadline.tzinfo is None or deadline <= sent:
+                fallo('expires del aviso debe ser posterior a time y tener zona horaria')
+                return
+        notification_id = p['notification_id']
+        if self._notifications.get(notification_id) == 'withdrawn':
+            fallo('se vuelve a entregar un aviso retirado')
+            return
+        self._notifications.setdefault(notification_id, None)
+        self._notification_deliveries[m['id']] = p
+
+    def _on_notification_ack(self, m, p, emisor, ref, fallo):
+        notification_id, status = p['notification_id'], p['status']
+        notice = self._notification_deliveries.get(ref, {})
+        if notification_id not in self._notifications or notice.get('notification_id') != notification_id:
+            fallo('unknown_notification: el acuse no corresponde a ese aviso')
+            return
+        previous = self._notifications[notification_id]
+        if previous == 'withdrawn':
+            return  # El retiro pudo cruzarse con el acuse.
+        if previous not in _ACK_PREVIOUS.get(status, ()):
+            fallo('acuse de aviso repetido o fuera de orden')
+            return
+        expires = notice.get('expires')
+        if status == 'presented' and expires is not None:
+            presented = _instant(m['time'])
+            if not isinstance(presented, datetime) or presented.tzinfo is None:
+                fallo('el acuse del aviso requiere time con zona horaria')
+                return
+            if presented >= datetime.fromisoformat(expires):
+                fallo('el cliente presentó un aviso caducado')
+                return
+        self._notifications[notification_id] = status
+
+    def _on_notification_withdrawn(self, m, p, emisor, ref, fallo):
+        self._notifications[p['notification_id']] = 'withdrawn'
+
 
     def _on_run_started(self, m, p, emisor, ref, fallo):
         madre_id, tc = p.get('parent_run_id'), p.get('tool_call_id')

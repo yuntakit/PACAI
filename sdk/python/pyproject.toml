@@ -19,7 +19,7 @@ test = ["pytest>=7"]
 packages = ["pacai"]
 
 [tool.setuptools.package-data]
-pacai = ["pacai-0.3.schema.json"]
+pacai = ["pacai-0.3.schema.json", "pacai-0.4.schema.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

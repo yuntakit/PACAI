@@ -1,0 +1,2 @@
+{"x_motivo": "notification antes de session_started"}
+{"pacai": "0.4", "id": "m_00000001", "type": "notification", "session": "s_ejemplo_0123456789abcdef", "sender": "agent", "seq": 1, "time": "2026-11-12T10:00:01Z", "payload": {"notification_id": "n_00000001", "title": "Precios actualizados", "blocks": [{"type": "text", "text": "La papa bajó de precio."}], "priority": "normal", "topic": "mercado.papa", "expects_reply": true, "expires": "2026-11-12T14:00:00Z"}}

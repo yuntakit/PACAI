@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable, Iterable
 
 from .jcs import digest
-from .types import VERSION, Sender
+from .types import NOTIFICATIONS_VERSION, SUPPORTED_VERSIONS, VERSION, Sender
 
 __all__ = ['MessageBuilder', 'new_session_id', 'new_message_id', 'utc_now']
 
@@ -34,17 +34,20 @@ class MessageBuilder:
     ``clock`` y ``ids`` se pueden sustituir para obtener salidas deterministas.
     """
 
-    def __init__(self, sender: Sender, session: str | None = None, *, start_seq: int = 0,
+    def __init__(self, sender: Sender, session: str | None = None, *, version: str = VERSION, start_seq: int = 0,
                  clock: Callable[[], str] = utc_now, ids: Callable[[], str] = new_message_id):
         if sender not in ('agent', 'client'):
             raise ValueError('sender debe ser "agent" o "client"')
+        if version not in SUPPORTED_VERSIONS:
+            raise ValueError(f'versión de PACAI no soportada: {version}')
         self.sender, self.session = sender, session or new_session_id()
+        self.version = version
         self.seq, self.clock, self.ids = start_seq, clock, ids
 
     def message(self, type: str, payload: dict[str, Any] | None = None, *, reply_to: str | None = None,
                 **envelope: Any) -> dict[str, Any]:
         self.seq += 1
-        m = {'pacai': VERSION, 'id': self.ids(), 'type': type, 'session': self.session, 'sender': self.sender,
+        m = {'pacai': self.version, 'id': self.ids(), 'type': type, 'session': self.session, 'sender': self.sender,
              'seq': self.seq, 'time': self.clock(), 'payload': dict(payload or {})}
         if reply_to is not None:
             m['reply_to'] = reply_to
@@ -54,18 +57,24 @@ class MessageBuilder:
     __call__ = message
 
     # -- atajos del núcleo -------------------------------------------------
-    def hello(self, versions=(VERSION,), profiles=(), extensions=(), **extra) -> dict:
-        return self.message('hello', {'versions': list(versions), 'profiles': list(profiles),
+    def hello(self, versions=None, profiles=(), extensions=(), **extra) -> dict:
+        return self.message('hello', {'versions': [self.version] if versions is None else list(versions), 'profiles': list(profiles),
                                       'extensions': list(extensions), **extra})
 
     def session_started(self, hello_id: str, profiles=(), extensions=(), **extra) -> dict:
-        return self.message('session_started', {'version': VERSION, 'profiles': list(profiles),
+        return self.message('session_started', {'version': self.version, 'profiles': list(profiles),
                                                 'extensions': list(extensions), **extra}, reply_to=hello_id)
 
-    def input(self, blocks, mode: str = 'new_run', run_id: str | None = None) -> dict:
+    def input(self, blocks, mode: str = 'new_run', run_id: str | None = None, *,
+              in_reply_to_notification: str | None = None) -> dict:
         p = {'blocks': _text(blocks), 'mode': mode}
         if run_id:
             p['run_id'] = run_id
+        if in_reply_to_notification is not None:
+            self._require_notifications_version()
+            if mode != 'new_run':
+                raise ValueError('una respuesta a un aviso requiere new_run')
+            p['in_reply_to_notification'] = in_reply_to_notification
         return self.message('input', p)
 
     def run_started(self, input_id: str | None = None, *, parent_run_id: str | None = None,
@@ -130,6 +139,25 @@ class MessageBuilder:
         if self.sender != 'agent':
             raise ValueError('solo el agente cancela una herramienta del cliente')
         return self.message('tool_end', {'tool_call_id': tool_call_id, 'status': 'cancelled'})
+
+    def _require_notifications_version(self) -> None:
+        if self.version != NOTIFICATIONS_VERSION:
+            raise ValueError('los avisos requieren PACAI 0.4')
+
+    def notification(self, notification_id: str, title: str, blocks, **extra) -> dict:
+        """Entrega un aviso con un id estable entre sesiones."""
+        self._require_notifications_version()
+        return self.message('notification', {'notification_id': notification_id, 'title': title,
+                                             'blocks': _text(blocks), **extra})
+
+    def notification_ack(self, notification: dict, status: str) -> dict:
+        self._require_notifications_version()
+        return self.message('notification_ack', {'notification_id': notification['payload']['notification_id'],
+                                                 'status': status}, reply_to=notification['id'])
+
+    def notification_withdrawn(self, notification_id: str, reason: str) -> dict:
+        self._require_notifications_version()
+        return self.message('notification_withdrawn', {'notification_id': notification_id, 'reason': reason})
 
     def interrupt(self, run_id: str) -> dict:
         return self.message('interrupt', {'run_id': run_id})

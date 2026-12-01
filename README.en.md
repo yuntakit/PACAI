@@ -72,6 +72,7 @@ SSE transport. See the [AlfalfaCode integration guide](https://github.com/0sw2ld
 | [JSON Schema](schema/pacai-0.3.schema.json) | Validate the structure of individual messages |
 | [Conformance suite](conformance/) | Check sample transcripts and verify your own sessions |
 | [Python SDK](sdk/python/README.md) | Build messages, read and write JSONL, and validate session rules |
+| [PACAI 0.4 draft](spec/PACAI-0.4.md) | Optional notifications profile negotiated separately from 0.3 |
 | [Swift package](sdk/swift/Package.swift) | Encode and decode typed messages on macOS 14 and iOS 17 or later |
 
 From the PACAI repository root, use Python 3.11 or later to install the SDK and

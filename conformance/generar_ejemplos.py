@@ -18,7 +18,8 @@ BASE = datetime(2026, 11, 12, 10, 0, 0, tzinfo=timezone.utc)
 
 
 class Sesion:
-    def __init__(self):
+    def __init__(self, version='0.3'):
+        self.version = version
         self.msgs, self.seq, self.n = [], {'agent': 0, 'client': 0}, 0
         self.t = BASE
 
@@ -28,7 +29,7 @@ class Sesion:
         self.n += 1
         self.t = datetime.fromisoformat(sobre['time'].replace('Z', '+00:00')) if 'time' in sobre \
             else self.t + timedelta(seconds=1)
-        m = {'pacai': '0.3', 'id': f'm_{self.n:08d}', 'type': type, 'session': SES, 'sender': sender,
+        m = {'pacai': self.version, 'id': f'm_{self.n:08d}', 'type': type, 'session': SES, 'sender': sender,
              'seq': self.seq[sender], 'time': self.t.strftime('%Y-%m-%dT%H:%M:%SZ'), 'payload': payload}
         if reply_to:
             m['reply_to'] = reply_to
@@ -50,9 +51,9 @@ class Sesion:
 
 
 def inicio(s, perfiles=(), ext=(), **hello):
-    h = s('client', 'hello', {'versions': ['0.3'], 'profiles': list(perfiles), 'extensions': list(ext), **hello})
-    s('agent', 'hello', {'versions': ['0.3'], 'profiles': list(perfiles), 'extensions': list(ext)})
-    s('agent', 'session_started', {'version': '0.3', 'profiles': list(perfiles), 'extensions': list(ext),
+    h = s('client', 'hello', {'versions': [s.version], 'profiles': list(perfiles), 'extensions': list(ext), **hello})
+    s('agent', 'hello', {'versions': [s.version], 'profiles': list(perfiles), 'extensions': list(ext)})
+    s('agent', 'session_started', {'version': s.version, 'profiles': list(perfiles), 'extensions': list(ext),
                                    'agent': {'name': 'ejemplo', 'version': '0.0.1'}}, reply_to=h)
 
 
@@ -711,4 +712,73 @@ t, c = subagente(s, r, 'Revisar api/')
 s('agent', 'tool_end', {'tool_call_id': t, 'status': 'success', 'summary': 'Lanzado en segundo plano'})
 cerrar(s, r, c)
 s.write(S + 'subagente-en-segundo-plano-sobrevive-a-la-raiz.jsonl', 'termina antes que sus subejecuciones')
+# 0.4: avisos sin una ejecución previa y una respuesta con ejecución propia.
+aviso = {'notification_id': 'n_00000001', 'title': 'Precios actualizados', 'blocks': texto('La papa bajó de precio.'),
+         'priority': 'normal', 'topic': 'mercado.papa', 'expects_reply': True, 'expires': '2026-11-12T14:00:00Z'}
+
+
+def acuse(s, mensaje, status, **cambios):
+    return s('client', 'notification_ack', {'notification_id': aviso['notification_id'], 'status': status, **cambios},
+             reply_to=mensaje)
+
+
+s = Sesion('0.4'); inicio(s, ['notifications'])
+n = s('agent', 'notification', aviso)
+acuse(s, n, 'delivered')
+acuse(s, n, 'presented')
+e = s('client', 'input', {'blocks': texto('Dame el detalle.'), 'in_reply_to_notification': aviso['notification_id']})
+r = s('agent', 'run_started', {'input_id': e})
+s('agent', 'run_finished', {'run_id': r, 'outcome': 'success'})
+acuse(s, n, 'dismissed')
+s.write('valid/19-aviso-y-respuesta.jsonl')
+
+# Al reanudar se vuelve a entregar el mismo aviso. Un retiro puede cruzarse con un acuse.
+s = Sesion('0.4'); inicio(s, ['notifications'])
+n = s('agent', 'notification', aviso)
+acuse(s, n, 'delivered')
+hello = s('client', 'hello', {'versions': ['0.4'], 'profiles': ['notifications'], 'resume_after_seq': s.seq['agent']})
+s('agent', 'session_started', {'version': '0.4', 'profiles': ['notifications'], 'extensions': [],
+                               'resumed': True, 'resume_after_seq': s.seq['client'] - 1}, reply_to=hello)
+nueva_entrega = s('agent', 'notification', aviso)
+s('agent', 'notification_withdrawn', {'notification_id': aviso['notification_id'], 'reason': 'handled_elsewhere'})
+acuse(s, nueva_entrega, 'presented')
+s.write('valid/20-aviso-reanudado-y-retirado.jsonl')
+
+s = Sesion('0.4'); inicio(s)
+s('agent', 'notification', aviso)
+s.write(S + 'aviso-sin-perfil.jsonl', 'perfil notifications no negociado')
+
+s = Sesion('0.4')
+s('agent', 'notification', aviso)
+s.write(S + 'aviso-antes-de-negociar.jsonl', 'notification antes de session_started')
+
+s = Sesion('0.4'); inicio(s, ['notifications'])
+n = s('agent', 'notification', aviso)
+acuse(s, n, 'delivered', notification_id='n_00000002')
+s.write(S + 'acuse-para-aviso-distinto.jsonl', 'unknown_notification')
+
+s = Sesion('0.4'); inicio(s, ['notifications'])
+n = s('agent', 'notification', aviso)
+acuse(s, n, 'delivered')
+acuse(s, n, 'dismissed')
+acuse(s, n, 'presented')
+s.write(S + 'acuse-de-aviso-fuera-de-orden.jsonl', 'fuera de orden')
+
+s = Sesion('0.4'); inicio(s, ['notifications'])
+e = s('client', 'input', {'blocks': texto('Actualiza los precios.')})
+r = s('agent', 'run_started', {'input_id': e})
+s('agent', 'run_finished', {'run_id': r, 'outcome': 'success'})
+s('agent', 'notification', {**aviso, 'run_id': r})
+s.write(S + 'aviso-de-ejecucion-terminada.jsonl', 'no es una ejecución activa')
+
+s = Sesion('0.4'); inicio(s, ['notifications'])
+s('agent', 'notification', {**aviso, 'expires': '2026-11-12T09:00:00Z'})
+s.write(S + 'aviso-con-caducidad-anterior.jsonl', 'expires del aviso debe ser posterior')
+
+s = Sesion('0.4'); inicio(s, ['notifications'])
+n = s('agent', 'notification', {**aviso, 'expires': '2026-11-12T10:00:06Z'})
+acuse(s, n, 'delivered')
+acuse(s, n, 'presented')
+s.write(S + 'aviso-presentado-tras-caducar.jsonl', 'presentó un aviso caducado')
+
 print('ejemplos escritos')

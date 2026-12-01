@@ -1,8 +1,10 @@
 import Foundation
 
 public enum PACAI {
-    /// Versión del protocolo que implementa este paquete.
+    /// Versión predeterminada del protocolo.
     public static let version = "0.3"
+    public static let notificationsVersion = "0.4"
+    public static let supportedVersions = [version, notificationsVersion]
 }
 
 /// Cuerpo tipado de un mensaje: un caso por tipo del núcleo y de los perfiles.
@@ -32,6 +34,9 @@ public enum Body: Equatable, Sendable {
     case planUpdated(PlanUpdated)
     case diffUpdated(DiffUpdated)
     case expression(Expression)
+    case notification(NotificationPayload)
+    case notificationAck(NotificationAck)
+    case notificationWithdrawn(NotificationWithdrawn)
     /// Extensión con espacio de nombres (§8), p. ej. `alfalfa.budget`.
     case `extension`(type: String, payload: [String: JSONValue])
     /// Tipo sin punto que esta versión no conoce.
@@ -64,6 +69,9 @@ public enum Body: Equatable, Sendable {
         case .planUpdated: "plan_updated"
         case .diffUpdated: "diff_updated"
         case .expression: "expression"
+        case .notification: "notification"
+        case .notificationAck: "notification_ack"
+        case .notificationWithdrawn: "notification_withdrawn"
         case .extension(let t, _), .unknown(let t, _): t
         }
     }
@@ -73,7 +81,7 @@ public enum Body: Equatable, Sendable {
         "hello", "session_started", "input", "run_started", "run_finished", "message_start", "message_delta",
         "message_end", "tool_start", "tool_end", "approval_request", "approval_result", "interrupt", "usage",
         "heartbeat", "error", "close", "snapshot", "voice_turn", "state_snapshot", "state_delta", "plan_updated",
-        "diff_updated", "expression",
+        "diff_updated", "expression", "notification", "notification_ack", "notification_withdrawn",
     ]
 }
 
@@ -148,6 +156,9 @@ public struct Message: Codable, Equatable, Sendable {
         case "plan_updated": body = .planUpdated(try typed(PlanUpdated.self))
         case "diff_updated": body = .diffUpdated(try typed(DiffUpdated.self))
         case "expression": body = .expression(try typed(Expression.self))
+        case "notification": body = .notification(try typed(NotificationPayload.self))
+        case "notification_ack": body = .notificationAck(try typed(NotificationAck.self))
+        case "notification_withdrawn": body = .notificationWithdrawn(try typed(NotificationWithdrawn.self))
         default:
             body = type.contains(".") ? .extension(type: type, payload: raw) : .unknown(type: type, payload: raw)
         }
@@ -204,6 +215,9 @@ public struct Message: Codable, Equatable, Sendable {
         case .planUpdated(let p): obj = try Self.object(p)
         case .diffUpdated(let p): obj = try Self.object(p)
         case .expression(let p): obj = try Self.object(p)
+        case .notification(let p): obj = try Self.object(p)
+        case .notificationAck(let p): obj = try Self.object(p)
+        case .notificationWithdrawn(let p): obj = try Self.object(p)
         case .extension(_, let p), .unknown(_, let p): return p
         }
         for (k, v) in payloadExtras where obj[k] == nil {

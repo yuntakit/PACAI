@@ -1,4 +1,4 @@
-"""Tipos del sobre y de cada mensaje de PACAI 0.3 (§2–§7).
+"""Tipos del sobre y de cada mensaje de PACAI (§2–§7).
 
 Son ``TypedDict``: un mensaje sigue siendo un ``dict`` JSON normal, y los
 tipos sirven para el editor y para mypy. Los campos desconocidos se conservan.
@@ -8,12 +8,14 @@ from __future__ import annotations
 from typing import Any, Literal, Required, TypedDict, Union
 
 __all__ = [
-    'VERSION', 'Sender', 'Envelope', 'Block', 'TextBlock', 'FileBlock', 'StructuredBlock', 'AudioBlock',
+    'VERSION', 'NOTIFICATIONS_VERSION', 'SUPPORTED_VERSIONS', 'Sender', 'Envelope', 'Block', 'TextBlock', 'FileBlock', 'StructuredBlock', 'AudioBlock',
     'ClientTool', 'RunState', 'MESSAGE_TYPES', 'SENDER_OF', 'PROFILE_OF', 'RUN_SCOPED', 'REPLY_REQUIRED',
     'ERROR_CODES', 'APPROVAL_REASONS', 'PAYLOAD_TYPES',
 ]
 
 VERSION = '0.3'
+NOTIFICATIONS_VERSION = '0.4'
+SUPPORTED_VERSIONS = (VERSION, NOTIFICATIONS_VERSION)
 Sender = Literal['agent', 'client']
 Outcome = Literal['success', 'interrupted', 'failed', 'blocked']
 Scope = Literal['once', 'session']
@@ -102,6 +104,7 @@ class Input(TypedDict, total=False):
     blocks: Required[list[Block]]
     mode: Literal['new_run', 'steer']
     run_id: str
+    in_reply_to_notification: str
 
 
 class RunStarted(TypedDict, total=False):
@@ -237,6 +240,27 @@ class Expression(TypedDict, total=False):
     character: str
 
 
+class Notification(TypedDict, total=False):
+    notification_id: Required[str]
+    title: Required[str]
+    blocks: Required[list[Block]]
+    priority: Literal['low', 'normal', 'high']
+    topic: str
+    expects_reply: bool
+    expires: str
+    run_id: str
+
+
+class NotificationAck(TypedDict):
+    notification_id: str
+    status: Literal['delivered', 'presented', 'dismissed']
+
+
+class NotificationWithdrawn(TypedDict):
+    notification_id: str
+    reason: str
+
+
 PAYLOAD_TYPES: dict[str, type] = {
     'hello': Hello, 'session_started': SessionStarted, 'input': Input, 'run_started': RunStarted,
     'run_finished': RunFinished, 'message_start': MessageStart, 'message_delta': MessageDelta,
@@ -245,6 +269,7 @@ PAYLOAD_TYPES: dict[str, type] = {
     'usage': Usage, 'heartbeat': Heartbeat, 'error': Error, 'close': Close, 'snapshot': Snapshot,
     'voice_turn': VoiceTurn, 'state_snapshot': StateSnapshot, 'state_delta': StateDelta,
     'plan_updated': PlanUpdated, 'diff_updated': DiffUpdated, 'expression': Expression,
+    'notification': Notification, 'notification_ack': NotificationAck, 'notification_withdrawn': NotificationWithdrawn,
 }
 MESSAGE_TYPES = frozenset(PAYLOAD_TYPES)
 
@@ -256,16 +281,19 @@ SENDER_OF: dict[str, Sender | None] = {
     'interrupt': 'client', 'usage': 'agent', 'heartbeat': None, 'error': None, 'close': None,
     'snapshot': 'agent', 'voice_turn': None, 'state_snapshot': None, 'state_delta': None,
     'plan_updated': 'agent', 'diff_updated': 'agent', 'expression': 'agent',
+    'notification': 'agent', 'notification_ack': 'client', 'notification_withdrawn': 'agent',
 }
 PROFILE_OF = {'voice_turn': 'voice', 'state_snapshot': 'shared_state', 'state_delta': 'shared_state',
-              'plan_updated': 'work', 'diff_updated': 'work', 'expression': 'expression'}
+              'plan_updated': 'work', 'diff_updated': 'work', 'expression': 'expression',
+              'notification': 'notifications', 'notification_ack': 'notifications',
+              'notification_withdrawn': 'notifications'}
 # Mensajes del agente cuyo payload.run_id debe nombrar una ejecución activa.
 RUN_SCOPED = frozenset({'message_start', 'tool_start', 'approval_request', 'usage', 'plan_updated',
-                        'diff_updated', 'expression'})
-REPLY_REQUIRED = frozenset({'session_started', 'approval_result', 'snapshot'})
+                        'diff_updated', 'expression', 'notification'})
+REPLY_REQUIRED = frozenset({'session_started', 'approval_result', 'snapshot', 'notification_ack'})
 ERROR_CODES = frozenset({
     'version_incompatible', 'not_negotiated', 'seq_unrecoverable', 'unknown_run', 'unknown_approval',
-    'unknown_tool_call', 'message_too_large', 'invalid_message', 'retention_expired',
+    'unknown_tool_call', 'unknown_notification', 'message_too_large', 'invalid_message', 'retention_expired',
 })
 APPROVAL_REASONS = frozenset({'dangerous', 'network', 'outside_sandbox', 'sandbox_denied_retry',
                               'external_tool', 'policy'})

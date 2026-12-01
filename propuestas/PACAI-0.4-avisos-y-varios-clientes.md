@@ -1,5 +1,8 @@
 # Propuesta para PACAI 0.4: avisos y varios clientes
 
+> Propuesta original. El contrato implementado del perfil y del nivel 1 está en
+> [PACAI 0.4 · avisos](../spec/PACAI-0.4.md).
+
 - **Fecha:** 2026-11-18.
 - **Estado:** propuesta para que Oswaldo la revise. **No cambia la especificación**: PACAI 0.3 sigue cerrada y es la vigente.
 - **De dónde sale:** el alcance de YuntaKit (`yuntakit/yuntakit`, `docs/ALCANCE.md`, borrador 2). Oswaldo decidió el 2026-11-18 que **los avisos del agente tienen que funcionar** en la primera versión de YuntaKit, y que **varios clientes** también hacen falta.

@@ -48,9 +48,13 @@ public struct Input: Codable, Equatable, Sendable, KnownFields {
     public var blocks: [Block]
     public var mode: Mode?
     public var runId: String?
-    enum CodingKeys: String, CodingKey, CaseIterable { case blocks, mode, runId = "run_id" }
-    public init(blocks: [Block], mode: Mode? = .newRun, runId: String? = nil) {
+    public var inReplyToNotification: String?
+    enum CodingKeys: String, CodingKey, CaseIterable {
+        case blocks, mode, runId = "run_id", inReplyToNotification = "in_reply_to_notification"
+    }
+    public init(blocks: [Block], mode: Mode? = .newRun, runId: String? = nil, inReplyToNotification: String? = nil) {
         self.blocks = blocks; self.mode = mode; self.runId = runId
+        self.inReplyToNotification = inReplyToNotification
     }
 }
 
@@ -290,5 +294,61 @@ public struct Expression: Codable, Equatable, Sendable, KnownFields {
                 gesture: String? = nil, voiceStyle: String? = nil, durationMs: Int? = nil, character: String? = nil) {
         self.runId = runId; self.messageId = messageId; self.emotion = emotion; self.intensity = intensity
         self.gesture = gesture; self.voiceStyle = voiceStyle; self.durationMs = durationMs; self.character = character
+    }
+}
+
+/// Aviso de PACAI 0.4. El mismo id identifica el aviso en todos los dispositivos.
+public struct NotificationPayload: Codable, Equatable, Sendable, KnownFields {
+    public enum Priority: String, Codable, Sendable { case low, normal, high }
+    public var notificationId: String
+    public var title: String
+    public var blocks: [Block]
+    public var priority: Priority?
+    public var topic: String?
+    public var expectsReply: Bool?
+    public var expires: String?
+    public var runId: String?
+
+    enum CodingKeys: String, CodingKey, CaseIterable {
+        case notificationId = "notification_id", title, blocks, priority, topic, expectsReply = "expects_reply"
+        case expires, runId = "run_id"
+    }
+
+    public init(notificationId: String, title: String, blocks: [Block], priority: Priority? = nil,
+                topic: String? = nil, expectsReply: Bool? = nil, expires: String? = nil, runId: String? = nil) {
+        self.notificationId = notificationId
+        self.title = title
+        self.blocks = blocks
+        self.priority = priority
+        self.topic = topic
+        self.expectsReply = expectsReply
+        self.expires = expires
+        self.runId = runId
+    }
+}
+
+public struct NotificationAck: Codable, Equatable, Sendable, KnownFields {
+    public enum Status: String, Codable, Sendable { case delivered, presented, dismissed }
+    public var notificationId: String
+    public var status: Status
+
+    enum CodingKeys: String, CodingKey, CaseIterable { case notificationId = "notification_id", status }
+
+    public init(notificationId: String, status: Status) {
+        self.notificationId = notificationId
+        self.status = status
+    }
+}
+
+public struct NotificationWithdrawn: Codable, Equatable, Sendable, KnownFields {
+    public var notificationId: String
+    /// Motivo estándar o con el prefijo de una extensión.
+    public var reason: String
+
+    enum CodingKeys: String, CodingKey, CaseIterable { case notificationId = "notification_id", reason }
+
+    public init(notificationId: String, reason: String) {
+        self.notificationId = notificationId
+        self.reason = reason
     }
 }

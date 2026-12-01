@@ -4,7 +4,7 @@ Español · [English](README.en.md)
 
 **Protocol for Agent Communication And Interfaces.** Un idioma común entre agentes (AlfalfaCode, Chiyo, el director de juego de CuyWorld…) y los clientes que los muestran: apps de Mac y móvil, widgets, terminales, webs y voz.
 
-> Estado: **0.3 cerrada** en lo técnico, con licencia Apache-2.0. Sale de implementar la 0.2 en AlfalfaCode; los cambios están en el §11 de la especificación. El repositorio es público; queda por comprobar el nombre (anexo B de la especificación). Página: <https://docs.pacai.dev/>.
+> Estado: **0.3 cerrada** en lo técnico, con licencia Apache-2.0. Sale de implementar la 0.2 en AlfalfaCode; los cambios están en el §11 de la especificación. El repositorio es público; queda por comprobar el nombre (anexo B de la especificación). Página: <https://docs.pacai.dev/>. En desarrollo: el [candidato 0.4 con avisos](spec/PACAI-0.4.md).
 
 ## Qué es PACAI
 
@@ -155,6 +155,7 @@ Fíjate en:
 
 | Ruta | Qué es |
 |---|---|
+| [`spec/PACAI-0.4.md`](spec/PACAI-0.4.md) | Borrador implementado del perfil de avisos, disponible al negociar 0.4 |
 | [`spec/PACAI-0.3.md`](spec/PACAI-0.3.md) | La especificación, con identificadores en inglés y prosa en español |
 | [`spec/perfiles/ui.md`](spec/perfiles/ui.md) | El perfil `ui` (borrador): el agente dibuja pantallas en el chat; su esquema es `schema/pacai-ui-1.schema.json` |
 | [`spec/historico/`](spec/historico/) | Las versiones anteriores: la 0.2 y el borrador 0.1 |

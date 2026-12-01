@@ -1,4 +1,4 @@
-"""Genera schema/pacai-0.3.schema.json y su copia en el SDK de Python.
+"""Genera los esquemas de PACAI 0.3 y 0.4 y sus copias en el SDK de Python.
 
 La autoridad es spec/PACAI-0.3.md. El esquema de la 0.2 se conserva en schema/historico/.
 """
@@ -131,35 +131,65 @@ CROSS = {
     'tool_end': [{'if': {'properties': {'sender': {'const': 'client'}}}, 'then': {'required': ['reply_to']}}],
 }
 
-variants = []
-for name, payload in payloads.items():
-    props = {'type': {'const': name}, 'payload': payload}
-    if SENDER[name]:
-        props['sender'] = {'const': SENDER[name]}
-    v = {'properties': props}
-    if name in REPLY:
-        v['required'] = ['reply_to']
-    if name in CROSS:
-        v['allOf'] = CROSS[name]
-    variants.append(v)
-variants.append({'properties': {'type': S(pattern='^[a-z][a-z0-9_]*\\.[a-z0-9_.]+$'),
-                                'payload': {'type': 'object'}}})
-
-schema = {
-    '$schema': 'https://json-schema.org/draft/2020-12/schema',
-    '$id': 'pacai-0.3.schema.json',
-    'title': 'Mensaje PACAI 0.3',
-    'type': 'object',
-    'required': ['pacai', 'id', 'type', 'session', 'sender', 'seq', 'time', 'payload'],
-    'properties': {'pacai': {'const': '0.3'}, 'id': ID, 'type': S(), 'session': S(minLength=16),
-                   'sender': E('agent', 'client'), 'seq': I(minimum=1),
-                   'time': S(format='date-time'), 'reply_to': ID, 'payload': {'type': 'object'}},
-    'oneOf': variants,
-    '$defs': defs,
+NOTIFICATION_PAYLOADS = {
+    'notification': O({'notification_id': ID, 'title': (S(minLength=1, maxLength=120) | {'not': {'pattern': r'[\r\n]'}}),
+                       'blocks': BLOCKS, 'priority': E('low', 'normal', 'high'), 'topic': S(minLength=1),
+                       'expects_reply': {'type': 'boolean'}, 'expires': S(format='date-time'), 'run_id': ID},
+                      ['notification_id', 'title', 'blocks']),
+    'notification_ack': O({'notification_id': ID, 'status': E('delivered', 'presented', 'dismissed')},
+                          ['notification_id', 'status']),
+    'notification_withdrawn': O({'notification_id': ID, 'reason': S(pattern=(
+        r'^(handled_elsewhere|expired|superseded|[a-z][a-z0-9_]*\.[a-z0-9_.]+)$'))},
+        ['notification_id', 'reason']),
 }
-texto = json.dumps(schema, ensure_ascii=False, indent=2) + '\n'
+
+
+def schema_for(version):
+    entries, senders, replies = payloads, SENDER, REPLY
+    if version == '0.4':
+        core_input, steer = payloads['input']['allOf']
+        input_with_reply = {**core_input, 'properties': {**core_input['properties'], 'in_reply_to_notification': ID}}
+        entries = {**payloads, **NOTIFICATION_PAYLOADS, 'input': {'allOf': [input_with_reply, steer, {
+            'if': {'required': ['in_reply_to_notification']},
+            'then': {'properties': {'mode': {'const': 'new_run'}}},
+        }]}}
+        senders = {**SENDER, 'notification': 'agent', 'notification_ack': 'client', 'notification_withdrawn': 'agent'}
+        replies = REPLY | {'notification_ack'}
+
+    variants = []
+    for name, payload in entries.items():
+        props = {'type': {'const': name}, 'payload': payload}
+        if senders[name]:
+            props['sender'] = {'const': senders[name]}
+        variant = {'properties': props}
+        if name in replies:
+            variant['required'] = ['reply_to']
+        if name in CROSS:
+            variant['allOf'] = CROSS[name]
+        variants.append(variant)
+    variants.append({'properties': {'type': S(pattern=r'^[a-z][a-z0-9_]*\.[a-z0-9_.]+$'),
+                                    'payload': {'type': 'object'}}})
+
+    return {
+        '$schema': 'https://json-schema.org/draft/2020-12/schema',
+        '$id': f'pacai-{version}.schema.json',
+        'title': f'Mensaje PACAI {version}',
+        'type': 'object',
+        'required': ['pacai', 'id', 'type', 'session', 'sender', 'seq', 'time', 'payload'],
+        'properties': {'pacai': {'const': version}, 'id': ID, 'type': S(), 'session': S(minLength=16),
+                       'sender': E('agent', 'client'), 'seq': I(minimum=1),
+                       'time': S(format='date-time'), 'reply_to': ID, 'payload': {'type': 'object'}},
+        'oneOf': variants,
+        '$defs': defs,
+    }
+
+
 raiz = Path(__file__).resolve().parent.parent
-for out in (raiz / 'schema/pacai-0.3.schema.json', raiz / 'sdk/python/pacai/pacai-0.3.schema.json'):
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(texto)
-    print('escrito', out.relative_to(raiz), len(variants), 'variantes')
+for version in ('0.3', '0.4'):
+    nombre = f'pacai-{version}.schema.json'
+    schema = schema_for(version)
+    texto = json.dumps(schema, ensure_ascii=False, indent=2) + '\n'
+    for carpeta in ('schema', 'sdk/python/pacai'):
+        out = raiz / carpeta / nombre
+        out.write_text(texto, encoding='utf-8')
+        print('escrito', out.relative_to(raiz), len(schema['oneOf']), 'variantes')
