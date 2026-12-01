@@ -87,7 +87,8 @@ class Session:
         self.client_tools: set[str] = set()
         self.cancelled_client_tools: set[str] = set()   # el agente las canceló (§4.4)
         self.client_ended_tools: set[str] = set()       # el cliente envió su tool_end
-        self._client_hello = False
+        self._hellos: dict[str, tuple[str, Mapping[str, Any]]] = {}
+        self._version: str | None = None
         self._pipelined: list[tuple[str, str]] = []     # (dónde, tipo) del cliente antes de session_started
         self._resume_hello: str | None = None
         self._needs_snapshot = False
@@ -145,15 +146,13 @@ class Session:
 
         encadenado = False
         if not self.started and t not in _BEFORE_START:
-            if emisor == 'client' and self._client_hello:
+            if emisor == 'client' and 'client' in self._hellos:
                 encadenado = True  # pipelining tras el hello del cliente (§4.1)
                 self._pipelined.append((donde, str(t)))
             elif emisor == 'client':
                 fallo(f'{t} antes del hello del cliente')
             else:
                 fallo(f'{t} antes de session_started')
-        if t == 'hello' and emisor == 'client':
-            self._client_hello = True
         if not encadenado:
             for texto in self._negotiation(t):
                 fallo(texto)
@@ -232,28 +231,59 @@ class Session:
 
     # -- negociación (§4.1, §6) --------------------------------------------
     def _on_hello(self, m, p, emisor, ref, fallo):
-        if emisor == 'client':
-            self.client_tools |= {h.get('name') for h in p.get('client_tools', []) if isinstance(h, dict)}
         if not self.started:
-            return
-        if emisor == 'agent':
+            if emisor in self._hellos:
+                fallo(f'hello repetido de {emisor} antes de session_started')
+                return
+            if 'resume_after_seq' in p:
+                fallo('resume_after_seq en el hello de una sesión nueva')
+                return
+            self._hellos[emisor] = (m['id'], p)
+        elif emisor == 'agent':
             fallo('el agente repite hello; al reanudar solo contesta con session_started')
+            return
         elif 'resume_after_seq' not in p:
             fallo('hello repetido sin resume_after_seq')
+            return
         else:
             self._resume_hello = m['id']
+        if emisor == 'client':
+            self.client_tools |= {h.get('name') for h in p.get('client_tools', []) if isinstance(h, dict)}
 
     def _on_session_started(self, m, p, emisor, ref, fallo):
         perfiles, ext = set(p.get('profiles', [])), set(p.get('extensions', []))
         if not self.started:
             if p.get('resumed'):
                 fallo('resumed en una sesión que no había empezado')
+                return
+            if 'client' not in self._hellos or 'agent' not in self._hellos:
+                fallo('session_started requiere el hello del cliente y del agente')
+                return
+            client_id, cliente = self._hellos['client']
+            _, agente = self._hellos['agent']
+            if emisor != 'agent' or ref != client_id:
+                fallo('session_started debe responder al hello del cliente')
+                return
+            comunes = [v for v in cliente.get('versions', []) if v in agente.get('versions', [])]
+            if not comunes:
+                fallo('session_started sin versión común')
+                return
+            if p.get('version') != comunes[0]:
+                fallo('session_started no elige la primera versión común')
+                return
+            if perfiles != set(cliente.get('profiles', [])) & set(agente.get('profiles', [])) \
+                    or ext != set(cliente.get('extensions', [])) & set(agente.get('extensions', [])):
+                fallo('session_started debe anunciar la intersección de perfiles y extensiones')
+                return
+            self._version = comunes[0]
             self.profiles, self.extensions, self.started = perfiles, ext, True
             return
         if not p.get('resumed'):
             fallo('session_started repetido sin resumed')
         elif ref != self._resume_hello:
             fallo('la reanudación no contesta al hello de reanudación')
+        if p.get('version') != self._version:
+            fallo('la reanudación cambia la versión negociada')
         if perfiles != self.profiles or ext != self.extensions:
             fallo('la reanudación cambia perfiles o extensiones')
 
