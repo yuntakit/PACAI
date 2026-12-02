@@ -4,7 +4,7 @@ Español · [English](README.en.md)
 
 **Protocol for Agent Communication And Interfaces.** Un idioma común entre agentes (AlfalfaCode, Chiyo, el director de juego de CuyWorld…) y los clientes que los muestran: apps de Mac y móvil, widgets, terminales, webs y voz.
 
-> Estado: **0.3 cerrada** en lo técnico, con licencia Apache-2.0. Sale de implementar la 0.2 en AlfalfaCode; los cambios están en el §11 de la especificación. El repositorio es público; queda por comprobar el nombre (anexo B de la especificación). Página: <https://docs.pacai.dev/>. En preparación: **0.4.0**, que añade el [perfil de avisos al protocolo 0.4](spec/PACAI-0.4.md).
+> **PACAI 0.4.0** añade el [perfil opcional de avisos](spec/PACAI-0.4.md) y mantiene la compatibilidad con [PACAI 0.3](spec/PACAI-0.3.md). Página: <https://docs.pacai.dev/>.
 
 ## Qué es PACAI
 
@@ -155,7 +155,7 @@ Fíjate en:
 
 | Ruta | Qué es |
 |---|---|
-| [`spec/PACAI-0.4.md`](spec/PACAI-0.4.md) | Borrador implementado del perfil de avisos, disponible al negociar 0.4 |
+| [`spec/PACAI-0.4.md`](spec/PACAI-0.4.md) | Perfil opcional de avisos, disponible al negociar 0.4 |
 | [`spec/PACAI-0.3.md`](spec/PACAI-0.3.md) | La especificación, con identificadores en inglés y prosa en español |
 | [`spec/perfiles/ui.md`](spec/perfiles/ui.md) | El perfil `ui` (borrador): el agente dibuja pantallas en el chat; su esquema es `schema/pacai-ui-1.schema.json` |
 | [`spec/historico/`](spec/historico/) | Las versiones anteriores: la 0.2 y el borrador 0.1 |
@@ -196,10 +196,10 @@ El verificador usa las reglas de sesión del SDK de Python (`pacai.Session`), as
 
 ## SDK de Python
 
-Requiere Python ≥ 3.11 y solo depende de `jsonschema`. Mientras no se publique, se instala desde el repositorio:
+Requiere Python ≥ 3.11 y usa `jsonschema` para validar. Instala el SDK desde la etiqueta de GitHub:
 
 ```sh
-pip install -e sdk/python            # o: PYTHONPATH=sdk/python
+pip install "pacai @ git+https://github.com/yuntakit/PACAI.git@v0.4.0#subdirectory=sdk/python"
 ```
 
 Un agente mínimo sobre stdio:
@@ -247,10 +247,10 @@ s.authorized_by_session('run_command', {'argv': ['npm', 'test']})   # id de la a
 
 ## Paquete Swift
 
-En `Package.swift`, usa el manifiesto de la raíz. En desarrollo puedes fijar la rama que quieras probar:
+Agrega el SDK como dependencia de Git en `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/yuntakit/PACAI.git", branch: "main")
+.package(url: "https://github.com/yuntakit/PACAI.git", from: "0.4.0")
 // y en el target: .product(name: "PACAI", package: "pacai")
 ```
 

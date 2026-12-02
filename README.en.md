@@ -9,7 +9,7 @@ desktop app, a terminal, or another interface.
 
 Website: <https://docs.pacai.dev/> (in Spanish).
 
-The upcoming **0.4.0** release adds the [PACAI 0.4 notifications profile](spec/PACAI-0.4.md).
+Release **0.4.0** adds the optional [PACAI 0.4 notifications profile](spec/PACAI-0.4.md).
 The repository includes specifications, JSON Schemas, conformance examples, and SDKs
 for Python and Swift. The specifications are written in Spanish and use English identifiers on the wire.
 
@@ -72,7 +72,7 @@ SSE transport. See the [AlfalfaCode integration guide](https://github.com/0sw2ld
 | [JSON Schema](schema/pacai-0.3.schema.json) | Validate the structure of individual messages |
 | [Conformance suite](conformance/) | Check sample transcripts and verify your own sessions |
 | [Python SDK](sdk/python/README.md) | Build messages, read and write JSONL, and validate session rules |
-| [PACAI 0.4 draft](spec/PACAI-0.4.md) | Optional notifications profile negotiated separately from 0.3 |
+| [PACAI 0.4 specification](spec/PACAI-0.4.md) | Optional notifications profile negotiated separately from 0.3 |
 | [Swift package](Package.swift) | Encode and decode typed messages on macOS 14 and iOS 17 or later |
 
 From the PACAI repository root, use Python 3.11 or later to install the SDK and
@@ -86,7 +86,7 @@ swift test
 ```
 
 Use the Swift package as a Git dependency with
-`.package(url: "https://github.com/yuntakit/PACAI.git", branch: "main")` and add
+`.package(url: "https://github.com/yuntakit/PACAI.git", from: "0.4.0")` and add
 `.product(name: "PACAI", package: "pacai")` to your target. The Swift SDK handles
 message encoding and decoding. Use the Python verifier for schema and
 session validation.
