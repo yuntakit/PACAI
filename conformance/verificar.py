@@ -10,14 +10,13 @@ la especificación de cada versión en spec/.
 Las reglas viven en el SDK de Python (sdk/python/pacai/session.py), para que
 verificador y SDK no puedan divergir. Solo necesita ``jsonschema``.
 """
-import json
 import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / 'sdk/python'))
 
-from pacai import Session, digest, validate  # noqa: E402
+from pacai import Session, decode, digest, validate  # noqa: E402
 
 __all__ = ['digest', 'errores_de_esquema', 'verificar_sesion', 'leer']
 
@@ -32,7 +31,7 @@ def verificar_sesion(msgs):
 
 
 def leer(ruta):
-    return [json.loads(linea) for linea in Path(ruta).read_text(encoding='utf-8').splitlines() if linea.strip()]
+    return [decode(linea) for linea in Path(ruta).read_text(encoding='utf-8').splitlines() if linea.strip()]
 
 
 def _informe(nombre, fallos):

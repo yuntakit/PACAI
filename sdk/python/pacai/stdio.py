@@ -7,7 +7,7 @@ from __future__ import annotations
 import io
 import json
 import sys
-from typing import IO, Any, Iterator, Mapping
+from typing import IO, Any, Iterator, Mapping, NoReturn
 
 __all__ = ['encode', 'decode', 'read_messages', 'StdioTransport', 'DEFAULT_MAX_BYTES']
 
@@ -20,13 +20,17 @@ class MessageTooLarge(ValueError):
 
 def encode(message: Mapping[str, Any]) -> str:
     """JSON compacto en UTF-8 terminado en ``\\n``. Nunca contiene saltos de línea internos."""
-    return json.dumps(message, ensure_ascii=False, separators=(',', ':')) + '\n'
+    return json.dumps(message, ensure_ascii=False, allow_nan=False, separators=(',', ':')) + '\n'
+
+
+def _reject_constant(constant: str) -> NoReturn:
+    raise ValueError(f'{constant} no es un número JSON válido')
 
 
 def decode(line: str | bytes) -> dict[str, Any]:
     if isinstance(line, bytes):
         line = line.decode('utf-8')
-    valor = json.loads(line)
+    valor = json.loads(line, parse_constant=_reject_constant)
     if not isinstance(valor, dict):
         raise ValueError('un mensaje PACAI es un objeto JSON')
     return valor

@@ -212,3 +212,29 @@ def test_limite_jsonl_cuenta_el_salto_de_linea(conformance):
 def test_decode_rechaza_lo_que_no_es_objeto():
     with pytest.raises(ValueError):
         decode('[1, 2]')
+
+
+@pytest.mark.parametrize('number', [float('nan'), float('inf'), float('-inf')])
+def test_jsonl_no_escribe_numeros_no_finitos(number):
+    _, cliente = par()
+    mensaje = cliente.message('x.measurement', {'values': [number]})
+    with pytest.raises(ValueError):
+        encode(mensaje)
+
+    transporte = StdioTransport.in_memory()
+    transporte.send(cliente.close())
+    salida = transporte.writer.getvalue()
+    with pytest.raises(ValueError):
+        transporte.send(mensaje)
+    assert transporte.writer.getvalue() == salida
+
+
+@pytest.mark.parametrize('constant', ['NaN', 'Infinity', '-Infinity'])
+def test_jsonl_rechaza_constantes_no_validas_al_leer(constant):
+    linea = '{"payload":{"values":[' + constant + ']}}\n'
+    with pytest.raises(ValueError, match='no es un número JSON válido'):
+        decode(linea.encode('utf-8'))
+    with pytest.raises(ValueError, match='no es un número JSON válido'):
+        StdioTransport.in_memory(linea).receive()
+    with pytest.raises(ValueError, match='no es un número JSON válido'):
+        list(read_messages(io.StringIO(linea)))
