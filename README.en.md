@@ -2,20 +2,36 @@
 
 [Español](README.md) · English
 
-**Protocol for Agent Communication And Interfaces.** PACAI defines how an
-agent and its client exchange messages, track runs, call tools, and ask for
-approval. A client can use those events to present the same agent in a
-desktop app, a terminal, or another interface.
+**PACAI is an open protocol for connecting AI agents to the applications people use.**
+The app can give the agent a task, show its progress, respond while it works, and share state with it.
+The agent decides what to say or do. The app decides how to present it.
 
-Website: <https://docs.pacai.dev/> (in Spanish).
+## A task that continues after reconnecting
 
-Release **0.4.0** adds the optional [PACAI 0.4 notifications profile](spec/PACAI-0.4.md).
-The repository includes specifications, JSON Schemas, conformance examples, and SDKs
-for Python and Swift. The specifications are written in Spanish and use English identifiers on the wire.
+Imagine asking an agent on your phone to summarize your pending tasks. You see its progress, then lose your
+connection. When the app reconnects, it tells the agent which event it last received. If the server still has
+the missing events, it replays them. If it still has the session but has dropped those events, it sends a state
+snapshot. Reconnecting never restarts a completed run.
+[See the message exchange](conformance/valid/09-reanudacion-con-reenvio.jsonl).
+
+## What you can try today
+
+- **A local session.** The [Python example](#try-it-with-alfalfacode) connects to AlfalfaCode over stdio using
+  PACAI 0.3 and validates messages as they arrive.
+- **Resumption and notifications in the conformance checker.** You can validate the example transcripts for
+  [resumption](conformance/valid/08-reanudacion-con-snapshot.jsonl) and
+  [notifications with replies](conformance/valid/19-aviso-y-respuesta.jsonl).
+  Live reconnection requires a server that retains session state. To deliver notifications across devices,
+  the server also needs to store and distribute pending notifications.
+
+[PACAI 0.4.0](https://github.com/yuntakit/PACAI/releases/tag/v0.4.0) adds the optional
+[`notifications` profile](spec/PACAI-0.4.md). This repository includes specifications, JSON Schemas, conformance
+examples, and SDKs for Python and Swift. The specifications and [website](https://docs.pacai.dev/) are in Spanish.
+Protocol identifiers are in English.
 
 ## Try it with AlfalfaCode
 
-Install [AlfalfaCode](https://github.com/0sw2ld0/AlfalfaCode/releases/latest),
+Install [AlfalfaCode](https://github.com/yuntakit/AlfalfaCode/releases/latest),
 configure a model provider, and make sure the `alfalfa` command is on your
 `PATH`. The [Python example](sdk/python/ejemplos/sesion_con_alfalfa.py) starts
 `alfalfa --pacai --modo plan` in the current directory. It validates the
@@ -61,7 +77,7 @@ stdout. The two sides share a session ID and maintain separate sequence numbers.
 
 AlfalfaCode implements the PACAI core over stdio and supports the optional
 `work` profile and `alfalfa` extension. PACAI 0.3 also specifies WebSocket and
-SSE transport. See the [AlfalfaCode integration guide](https://github.com/0sw2ld0/AlfalfaCode/blob/main/docs/USO.md#control-con-pacai-alfalfa---pacai).
+SSE transport. See the [AlfalfaCode integration guide](https://github.com/yuntakit/AlfalfaCode/blob/main/docs/USO.md#control-con-pacai-alfalfa---pacai).
 
 ## SDKs and conformance
 

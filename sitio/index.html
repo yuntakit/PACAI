@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>PACAI · el idioma común entre agentes y las apps que los muestran</title>
-    <meta name="description" content="PACAI es un protocolo abierto para que un agente de IA hable con la app que lo muestra: mensajes, herramientas, permisos y subagentes, por stdio, WebSocket o SSE.">
+    <meta name="description" content="PACAI es un protocolo abierto para conectar agentes de IA con aplicaciones, seguir encargos en tiempo real, compartir estado y recuperar eventos al reconectar.">
     <meta property="og:title" content="PACAI · Protocol for Agent Communication And Interfaces">
-    <meta property="og:description" content="El agente decide qué decir y hacer. El cliente decide cómo mostrarlo.">
+    <meta property="og:description" content="Envía encargos a un agente, sigue su progreso y recupera los eventos que faltan al reconectar.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141821'/%3E%3Cpath d='M9 11h9M14 21h9' stroke='%2334d399' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M16 8l3 3-3 3M17 18l-3 3 3 3' stroke='%23fbbf24' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <style>
         :root {
@@ -181,9 +181,9 @@
         <div>
             <span class="etiqueta">Protocolo abierto · versión 0.4.0</span>
             <h1>El idioma común entre <em>agentes de IA</em> y las apps que los muestran</h1>
-            <p class="entrada">El agente decide <strong>qué</strong> decir y hacer. La app decide <strong>cómo</strong>
-                mostrarlo. PACAI es el acuerdo entre los dos: mensajes, herramientas, permisos y subagentes, para que un
-                mismo agente funcione en una app de Mac, un móvil, un terminal, una web o un altavoz.</p>
+            <p class="entrada">PACAI es un protocolo abierto para conectar agentes de IA con las aplicaciones que usan
+                las personas. La app puede enviar un encargo, mostrar su progreso, responder mientras el agente trabaja
+                y compartir estado con él.</p>
             <div class="botones">
                 <a class="boton boton-principal" href="https://github.com/yuntakit/PACAI">Ver en GitHub</a>
                 <a class="boton boton-secundario" href="https://github.com/yuntakit/PACAI/blob/main/spec/PACAI-0.4.md">Leer la especificación</a>
@@ -191,16 +191,13 @@
             <p class="nombre-completo"><b>P</b>rotocol for <b>A</b>gent <b>C</b>ommunication <b>A</b>nd <b>I</b>nterfaces ·
                 licencia Apache-2.0</p>
         </div>
-        <div class="dialogo" aria-label="Ejemplo: una app y un agente hablando en PACAI">
-            <div class="dialogo-cab"><span>App (cliente)</span><span>Agente</span></div>
-            <div class="turno c"><span>hello<small>versión 0.3 · perfil work</small></span></div>
-            <div class="turno c"><span>input<small>«Borra la carpeta build.»</small></span></div>
-            <div class="turno a"><span>run_started</span></div>
-            <div class="turno a"><span>message_delta<small>«Voy a borrar build/; antes te pido permiso.»</small></span></div>
-            <div class="turno a"><span>approval_request<small>rm -rf build · digest sha256:2f6e…</small></span></div>
-            <div class="turno c"><span>approval_result<small>aprobado · sólo esta vez</small></span></div>
-            <div class="turno a"><span>tool_end<small>build/ borrada</small></span></div>
-            <div class="turno a"><span>run_finished<small>success</small></span></div>
+        <div class="dialogo" aria-label="Ejemplo de reconexión según la especificación de PACAI">
+            <div class="dialogo-cab"><span>App del teléfono</span><span>Agente</span></div>
+            <div class="turno c"><span>input<small>«Resume mis pendientes de hoy»</small></span></div>
+            <div class="turno a"><span>run_started<small>Empieza el encargo</small></span></div>
+            <div class="turno a"><span>message_delta<small>Último avance recibido antes del corte</small></span></div>
+            <div class="turno c"><span>hello<small>Al volver, indica el último evento recibido</small></span></div>
+            <div class="turno a"><span>Reanudación<small>Reenvía los eventos pendientes o envía una instantánea de la sesión</small></span></div>
         </div>
     </div>
 </section>
@@ -209,9 +206,8 @@
     <div class="ancho">
         <p class="antetitulo">Para qué sirve</p>
         <h2>Un agente, muchas pantallas. Una app, muchos agentes.</h2>
-        <p class="bajada">Sin un idioma común, cada app inventa su propia forma de hablar con cada agente: su formato de
-            mensajes, su manera de pedir permisos, sus reglas para interrumpir. Con PACAI, cualquier app que hable PACAI
-            puede mostrar a cualquier agente que lo hable.</p>
+        <p class="bajada">El agente decide qué decir o hacer. Cada cliente lo presenta de acuerdo con sus capacidades,
+            ya sea una app móvil, una web o un terminal. La app y el agente acuerdan al conectarse qué funciones pueden usar.</p>
 
         <div class="comparacion">
             <figure class="sin">
@@ -261,18 +257,18 @@
             <div class="tarjeta"><div class="icono">⇉</div><h3>Subagentes y trabajo en paralelo</h3>
                 <p>Un agente puede lanzar otros, también en segundo plano. La app ve quién hace qué, y al interrumpir se
                     para todo en cascada.</p></div>
-            <div class="tarjeta"><div class="icono">↻</div><h3>Reanudar sin perder nada</h3>
-                <p>Si se corta la conexión, la app vuelve donde estaba: el agente reenvía lo que faltaba o manda una foto
-                    del estado. Nunca repite una ejecución ya terminada.</p></div>
+            <div class="tarjeta"><div class="icono">↻</div><h3>Recuperar una sesión al reconectar</h3>
+                <p>Con un servidor que conserva la sesión, la app puede recuperar los eventos que faltan o recibir una
+                    instantánea del estado. Una ejecución terminada nunca se inicia de nuevo al reconectar.</p></div>
             <div class="tarjeta"><div class="icono">⚙</div><h3>Herramientas en los dos lados</h3>
                 <p>Las herramientas pueden correr en el agente o en la app, que declara al empezar las que ofrece. Viajan
                     con los argumentos reales y los secretos tachados.</p></div>
             <div class="tarjeta"><div class="icono">＋</div><h3>Perfiles y extensiones</h3>
                 <p>Lo opcional se negocia al empezar: voz, estado compartido, plan y diff, o la expresión de un personaje.
                     Cada producto añade lo suyo con su propio espacio de nombres.</p></div>
-            <div class="tarjeta"><div class="icono">⇄</div><h3>Por donde haga falta</h3>
-                <p>Un mensaje JSON por línea por stdio, o por WebSocket o SSE. Con AG-UI no hace falta un puente: la
-                    especificación explica la correspondencia.</p></div>
+            <div class="tarjeta"><div class="icono">⇄</div><h3>Avisos iniciados por el agente</h3>
+                <p>El perfil opcional de PACAI 0.4 define avisos con acuse, respuesta, caducidad y retiro. El servidor
+                    se encarga de conservarlos y entregarlos a cada dispositivo.</p></div>
         </div>
 
         <h3 style="margin: 44px 0 0;">Qué no es</h3>
@@ -290,7 +286,7 @@
 <section class="bloque" id="sesion">
     <div class="ancho">
         <p class="antetitulo">Cómo funciona</p>
-        <h2>Una sesión de principio a fin</h2>
+        <h2>Una sesión local con una aprobación</h2>
         <p class="bajada">La persona pide borrar una carpeta. El agente lo anuncia, pide permiso para la orden, la
             ejecuta y termina. Todos los mensajes comparten el mismo sobre: <code>pacai</code>, <code>id</code>,
             <code>type</code>, <code>session</code>, <code>sender</code>, <code>seq</code>, <code>time</code> y
@@ -341,11 +337,14 @@
 <section class="bloque" id="quien">
     <div class="ancho">
         <p class="antetitulo">Quién lo usa</p>
-        <h2>Nació implementándolo de verdad</h2>
-        <p class="bajada">Cada versión de PACAI sale de usarla en un agente real: lo que fallaba al implementarla se
-            corrigió en la siguiente.</p>
+        <h2>Qué puedes probar hoy</h2>
+        <p class="bajada">Puedes abrir una sesión local con AlfalfaCode por stdio y comprobar transcripciones de
+            <a href="https://github.com/yuntakit/PACAI/blob/main/conformance/valid/09-reanudacion-con-reenvio.jsonl">reanudación</a>
+            y <a href="https://github.com/yuntakit/PACAI/blob/main/conformance/valid/19-aviso-y-respuesta.jsonl">avisos</a>
+            con el verificador de conformidad. La reconexión en red y la entrega de avisos entre dispositivos
+            requieren un servidor que las implemente.</p>
         <div class="usos">
-            <div class="uso"><span class="estado hoy">Hoy</span><h3><a href="https://github.com/0sw2ld0/AlfalfaCode">AlfalfaCode</a></h3>
+            <div class="uso"><span class="estado hoy">Hoy</span><h3><a href="https://github.com/yuntakit/AlfalfaCode">AlfalfaCode</a></h3>
                 <p>Agente de programación. Habla PACAI 0.3 con <code>alfalfa --pacai</code> desde la versión 0.99.22, y su
                     app de Mac lo usa desde la 0.99.23.</p></div>
             <div class="uso"><span class="estado hoy">Hoy</span><h3>Clientes de ejemplo</h3>

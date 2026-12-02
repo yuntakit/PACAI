@@ -2,21 +2,30 @@
 
 Español · [English](README.en.md)
 
-**Protocol for Agent Communication And Interfaces.** Un idioma común entre agentes (AlfalfaCode, Chiyo, el director de juego de CuyWorld…) y los clientes que los muestran: apps de Mac y móvil, widgets, terminales, webs y voz.
+**PACAI es un protocolo abierto para conectar agentes de IA con las aplicaciones que usan las personas.**
+La app puede enviar un encargo, mostrar su progreso, responder al agente mientras trabaja y compartir estado con él.
+El agente decide qué decir o hacer. La app decide cómo mostrarlo.
 
-> **PACAI 0.4.0** añade el [perfil opcional de avisos](spec/PACAI-0.4.md) y mantiene la compatibilidad con [PACAI 0.3](spec/PACAI-0.3.md). Página: <https://docs.pacai.dev/>.
+## Un encargo que continúa al reconectar
 
-## Qué es PACAI
+Imagina que le pides al agente desde el teléfono que prepare un resumen de tus pendientes. Ves cómo avanza y luego
+pierdes conexión. Al volver, la app le dice cuál fue el último evento que recibió. Si el servidor conserva los eventos
+que faltan, los reenvía. Si ya no los tiene pero conserva la sesión, envía una instantánea de su estado.
+Una ejecución terminada nunca se inicia de nuevo al reconectar.
+[Ver el intercambio de mensajes](conformance/valid/09-reanudacion-con-reenvio.jsonl).
 
-PACAI es el protocolo con el que un agente habla con la app que lo muestra: el agente decide qué decir y hacer, y el cliente decide cómo mostrarlo.
+## Qué puedes probar hoy
 
-El repositorio trae:
+- **Una sesión local.** El [ejemplo de Python](#sesión-con-un-agente-de-verdad) se conecta a AlfalfaCode por stdio
+  con PACAI 0.3 y valida los mensajes mientras llegan.
+- **Reanudación y avisos en el verificador.** Las transcripciones de [reanudación](conformance/valid/08-reanudacion-con-snapshot.jsonl)
+  y [avisos con respuesta](conformance/valid/19-aviso-y-respuesta.jsonl) se pueden comprobar con los ejemplos del repositorio.
+  Un servidor que conserve la sesión hace posible la reconexión en red. Para entregar avisos entre dispositivos,
+  el servidor también debe guardar y distribuir los avisos pendientes.
 
-- **La especificación**: cómo funciona el protocolo.
-- **El esquema JSON**: para validar la forma de los mensajes.
-- **Ejemplos y el verificador de conformidad**: para comprobar implementaciones.
-- **El SDK de Python**: para construir y validar mensajes y sesiones.
-- **El paquete Swift** (macOS 14 e iOS 17): para leer y escribir mensajes PACAI en esas plataformas.
+[PACAI 0.4.0](https://github.com/yuntakit/PACAI/releases/tag/v0.4.0) añade el perfil opcional
+[`notifications`](spec/PACAI-0.4.md). El repositorio incluye la especificación, esquemas JSON, casos de conformidad
+y SDK para Python y Swift. La documentación pública está en <https://docs.pacai.dev/>.
 
 ## Dónde encaja PACAI
 
@@ -28,7 +37,7 @@ flowchart LR
     S --> C[Clientes<br/>app de Mac · apps de iPhone · terminal]
 ```
 
-## Sesión típica
+## Sesión por stdio con una aprobación
 
 El usuario pide borrar una carpeta. El agente lo anuncia, pide permiso para la orden, la ejecuta y termina. Flecha continua: lo envía el cliente; discontinua: el agente.
 
@@ -82,7 +91,7 @@ En [`conformance/valid/`](conformance/valid/) hay más sesiones completas: aprob
 
 ## Sesión con un agente de verdad
 
-AlfalfaCode habla PACAI 0.3 desde su versión 0.99.22, con `alfalfa --pacai` (su guía lo explica en [«Control con PACAI»](https://github.com/0sw2ld0/AlfalfaCode/blob/main/docs/USO.md#control-con-pacai-alfalfa---pacai)). [`sdk/python/ejemplos/sesion_con_alfalfa.py`](sdk/python/ejemplos/sesion_con_alfalfa.py) es un cliente pequeño hecho con el SDK de Python:
+AlfalfaCode habla PACAI 0.3 desde su versión 0.99.22, con `alfalfa --pacai` (su guía lo explica en [«Control con PACAI»](https://github.com/yuntakit/AlfalfaCode/blob/main/docs/USO.md#control-con-pacai-alfalfa---pacai)). [`sdk/python/ejemplos/sesion_con_alfalfa.py`](sdk/python/ejemplos/sesion_con_alfalfa.py) es un cliente pequeño hecho con el SDK de Python:
 
 - lanza `alfalfa --pacai --modo plan`, que solo lee;
 - le manda el `hello` y el encargo seguidos, sin esperar a `session_started` (§4.1);
