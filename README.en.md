@@ -9,9 +9,9 @@ desktop app, a terminal, or another interface.
 
 Website: <https://docs.pacai.dev/> (in Spanish).
 
-This repository covers PACAI 0.3 and includes the protocol specification, a
-JSON Schema, conformance examples, and SDKs for Python and Swift. The
-specification is written in Spanish and uses English identifiers on the wire.
+The upcoming **0.4.0** release adds the [PACAI 0.4 notifications profile](spec/PACAI-0.4.md).
+The repository includes specifications, JSON Schemas, conformance examples, and SDKs
+for Python and Swift. The specifications are written in Spanish and use English identifiers on the wire.
 
 ## Try it with AlfalfaCode
 

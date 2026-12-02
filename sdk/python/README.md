@@ -1,6 +1,7 @@
 # pacai (Python)
 
-SDK de PACAI 0.3. Solo depende de `jsonschema`, y únicamente para validar. Requiere Python ≥ 3.11.
+El SDK 0.4.0 admite PACAI 0.3 y 0.4. Por defecto usa el protocolo 0.3.
+Requiere Python ≥ 3.11 y usa `jsonschema` para validar.
 
 | Módulo | Qué hace |
 |---|---|

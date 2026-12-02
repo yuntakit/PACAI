@@ -1,6 +1,6 @@
 # PACAI 0.4 · avisos
 
-Estado: candidato de desarrollo. Amplía [PACAI 0.3](PACAI-0.3.md) con el perfil opcional
+Estado: en preparación para la versión 0.4.0. Amplía [PACAI 0.3](PACAI-0.3.md) con el perfil opcional
 `notifications`. El núcleo, los transportes y el resto de perfiles de la 0.3 se aplican salvo lo
 indicado aquí. El [esquema 0.4](../schema/pacai-0.4.schema.json) describe los mensajes de esta versión.
 

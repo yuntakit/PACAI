@@ -7,7 +7,7 @@ from .stdio import MessageTooLarge, StdioTransport, decode, encode, read_message
 from .types import (APPROVAL_REASONS, ERROR_CODES, MESSAGE_TYPES, PAYLOAD_TYPES, PROFILE_OF, SENDER_OF,
                     NOTIFICATIONS_VERSION, SUPPORTED_VERSIONS, VERSION, Envelope)
 
-__version__ = '0.3.0.dev0'
+__version__ = '0.4.0'
 __all__ = [
     'VERSION', 'NOTIFICATIONS_VERSION', 'SUPPORTED_VERSIONS', 'Envelope', 'MESSAGE_TYPES', 'PAYLOAD_TYPES', 'SENDER_OF', 'PROFILE_OF', 'ERROR_CODES',
     'APPROVAL_REASONS', 'MessageBuilder', 'new_message_id', 'new_session_id', 'utc_now', 'canonicalize',
